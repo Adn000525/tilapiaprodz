@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TilapiaPro DZ - Suite R&D Inoiatech</title>
+  <link rel="manifest" href="manifest.json">
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --primary: #1e40af; 
+      --primary-light: #eff6ff;
+      --success: #059669;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --bg: #f3f4f6;
+      --card-bg: #ffffff;
+      --text: #1f2933;
+      --border: #e5e7eb;
+    }
+    body {font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: var(--bg); margin: 0; padding: 20px; color: var(--text); transition: all 0.3s;}
+    body.ar {direction: rtl;}
+
+    /* HEADER */
+    .header-container {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--card-bg); padding: 15px 30px; border-radius: 16px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); margin-bottom: 25px; flex-wrap: wrap;
+    }
+    .header-left { flex: 1; display: flex; align-items: center; }
+    .logo {max-height: 85px; width: auto; object-fit: contain;} 
+    
+    .header-center { flex: 2; text-align: center; }
+    .app-title { font-size: 26px; margin: 0; font-weight: 800; color: #111827; letter-spacing: -0.5px;}
+    .subtitle { font-size: 14px; color: #6b7280; margin-top: 5px; font-weight: 500;}
+
+    .header-right { flex: 1.2; text-align: right; display: flex; flex-direction: column; justify-content: center; font-size: 13px; color: #4b5563; }
+    .signature-box { border-left: 4px solid var(--primary); padding-left: 12px; }
+    .sig-name { font-weight: 800; color: var(--primary); font-size: 14px; display: block; margin-bottom: 2px; }
+    .sig-title { font-style: italic; display: block; }
+    body.ar .signature-box { border-left: none; border-right: 4px solid var(--primary); padding-left: 0; padding-right: 12px; }
+
+    /* LAYOUT */
+    .dashboard {display: grid; grid-template-columns: 1.15fr 1fr; gap: 25px; max-width: 1500px; margin: auto;}
+    
+    .card {
+      background: var(--card-bg); border-radius: 16px; padding: 25px; 
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+    
+    h2 {
+      border-bottom: 2px solid var(--primary-light); padding-bottom: 12px; 
+      color: var(--primary); margin-top: 0; font-size: 1.25rem; display: flex; align-items: center; gap: 10px;
+    }
+
+    /* INPUTS */
+    .input-section { margin-bottom: 20px; }
+    .section-label { 
+        font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: #6b7280; 
+        font-weight: 700; margin-bottom: 10px; display: block; border-left: 3px solid #fbbf24; padding-left: 8px;
+    }
+    .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .input-item label { display: block; font-size: 0.8rem; color: #555; margin-bottom: 4px; font-weight: 600;}
+    
+    input, select {
+      width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); 
+      font-size: 14px; box-sizing: border-box; background: #f9fafb;
+    }
+    input:focus { border-color: var(--primary); outline: none; background: #fff; }
+    input[type=number] { text-align: right; font-weight: 700; color: #1f2933; }
+
+    /* KPI GRID */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; margin: 20px 0; }
+    .kpi-card { background: #fff; padding: 15px 10px; border-radius: 10px; text-align: center; border: 1px solid #e5e7eb; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+    .kpi-value {font-size: 1.35em; font-weight: 800; color: var(--text); line-height: 1.2;}
+    .kpi-label {font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase; margin-top: 6px;}
+    .kpi-success .kpi-value { color: var(--success); }
+    .kpi-info .kpi-value { color: var(--primary); }
+    .kpi-warning .kpi-value { color: var(--warning); }
+
+    /* TABLEAUX DYNAMIQUE */
+    table {width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; margin-top: 10px;}
+    th {background: #f8fafc; font-weight: 600; color: #475569; padding: 8px; border-bottom: 2px solid #e2e8f0; text-align: left;}
+    td {padding: 5px; border-bottom: 1px solid #f1f5f9;}
+    .ing-select { font-weight: bold; color: #1e40af; }
+    .trash-btn { cursor: pointer; color: #ef4444; font-size: 1.2em; border: none; background: none; }
+    .trash-btn:hover { color: #b91c1c; transform: scale(1.2); }
+
+    /* BOUTONS */
+    .btn {padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;}
+    .btn:hover {filter: brightness(110%); transform: translateY(-1px);}
+    .btn-success {background: var(--success); color: white;}
+    .btn-primary {background: var(--primary); color: white;}
+    .btn-outline {background: transparent; border: 2px solid var(--primary); color: var(--primary);}
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .btn-lang {position: fixed; bottom: 20px; right: 20px; z-index: 90; box-shadow: 0 4px 12px rgba(0,0,0,0.2);}
+
+    /* ALERTE FORMULATION */
+    .alert-box { margin-top: 20px; padding: 15px; background: #fff; border: 1px solid var(--border); border-radius: 12px; text-align: center; }
+    .total-ok { color: var(--success); }
+    .total-err { color: var(--danger); animation: pulse 1.5s infinite;}
+    @keyframes pulse { 0% {opacity: 1;} 50% {opacity: 0.6;} 100% {opacity: 1;} }
+
+    /* MODAL */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; backdrop-filter: blur(4px); align-items: center; justify-content: center; }
+    .modal-content { background: white; width: 90%; max-width: 900px; border-radius: 16px; padding: 30px; position: relative; max-height: 90vh; overflow-y: auto; }
+    .close-modal { position: absolute; top: 15px; right: 20px; font-size: 28px; cursor: pointer; color: #9ca3af; }
+    .charts-container { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 20px; }
+
+    @media (max-width: 900px) {
+      .dashboard {grid-template-columns: 1fr;}
+      .header-container {flex-direction: column; text-align: center; gap: 15px;}
+      .header-right {text-align: center;}
+      .signature-box { border-left: none; border-top: 2px solid var(--primary); padding-top: 10px; margin-top:5px; }
+      .charts-container { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <button class="btn btn-lang btn-primary" onclick="toggleLang()">🌍 العربية / Français</button>
+
+  <div id="graphModal" class="modal-overlay">
+      <div class="modal-content">
+          <span class="close-modal" onclick="closeCharts()">&times;</span>
+          <h2 style="text-align:center; border:none;">📊 Analyse Visuelle</h2>
+          <div class="charts-container">
+              <div><canvas id="costChart"></canvas></div>
+              <div><canvas id="nutrientChart"></canvas></div>
+          </div>
+      </div>
+  </div>
+
+  <div class="header-container" id="headerSection">
+    <div class="header-left">
+      <img src="logo.png" alt="Logo INOIATECH" class="logo" onerror="this.style.display='none';">
+    </div>
+    <div class="header-center">
+      <h1 class="app-title" data-fr="TilapiaPro DZ 🇩🇿" data-ar="تيلابيا برو الجزائر 🇩🇿">TilapiaPro DZ 🇩🇿</h1>
+      <div class="subtitle" data-fr="Dashboard R&D - Pilotage Industriel" data-ar="لوحة تحكم البحث والتطوير - الاستزراع المائي">Dashboard R&D - Pilotage Industriel</div>
+    </div>
+    <div class="header-right">
+      <div class="signature-box">
+        <span class="sig-name">M.SC Adlane Belouam</span>
+        <span class="sig-title">Directeur R&D Inoiatech</span>
+        <div style="font-size:11px; margin-top:3px; color:#9ca3af;">Solutions Aquacoles Intelligentes</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard">
+    <div class="card">
+      <h2 data-fr="1. Rentabilité & Production" data-ar="1. الربحية والإنتاج"><span>📈</span> 1. Rentabilité & Production</h2>
+      
+      <div style="background:var(--primary-light); padding:10px; border-radius:8px; margin-bottom:15px;">
+        <label data-fr="Scénario :" data-ar="السيناريو :" style="font-weight:700; font-size:12px; color:var(--primary); display:block; margin-bottom:5px;">Scénario :</label>
+        <select id="regionSelect" onchange="setDefaults()" style="border:1px solid #bfdbfe;">
+          <option value="sud">Sud / Sahara (Géothermie - Intensif)</option>
+          <option value="nord">Nord / Littoral (Bassins - Semi-intensif)</option>
+        </select>
+      </div>
+
+      <div class="input-section">
+          <span class="section-label" data-fr="Données Techniques" data-ar="المعايير الفنية">Données Techniques</span>
+          <div class="input-grid">
+              <div class="input-item"><label data-fr="Volume (m³)" data-ar="حجم الماء">Volume (m³)</label><input type="number" id="volume" min="1" value="1000" oninput="calculateRentabilite()"></div>
+              <div class="input-item"><label data-fr="Bassins" data-ar="عدد الأحواض">Bassins</label><input type="number" id="nbBassins" min="1" value="2" oninput="calculateRentabilite()"></div>
+              <div class="input-item"><label data-fr="Densité (kg/m³)" data-ar="الكثافة">Densité (kg/m³)</label><input type="number" id="densite" min="1" value="25" oninput="calculateRentabilite()"></div>
+              <div class="input-item"><label data-fr="Survie (%)" data-ar="نسبة البقاء">Survie (%)</label><input type="number" id="survie" min="0" max="100" value="88" oninput="calculateRentabilite()"></div>
+              <div class="input-item"><label data-fr="FCR" data-ar="معدل التحويل">FCR</label><input type="number" step="0.05" min="0.5" id="fcr" value="1.40" oninput="calculateRentabilite()"></div>
+              <div class="input-item"><label data-fr="Poids Vente (g)" data-ar="وزن البيع">Poids Vente (g)</label><input type="number" id="poidsVente" min="100" value="500" oninput="calculateRentabilite()"></div>
+          </div>
+      </div>
+
+      <div class="input-section">
+          <span class="section-label" style="border-color:var(--success);" data-fr="Données Économiques" data-ar="المعايير الاقتصادية">Données Économiques</span>
+          <div class="input-grid">
+            <div class="input-item"><label data-fr="Prix Alevin (DA)" data-ar="سعر الزريعة">Prix Alevin (DA)</label><input type="number" min="0" id="prixAlevins" value="3.5" oninput="calculateRentabilite()"></div>
+            <div class="input-item"><label data-fr="Prix Vente (DA/kg)" data-ar="سعر البيع">Prix Vente (DA/kg)</label><input type="number" min="0" id="prixVenteKg" value="500" oninput="calculateRentabilite()"></div>
+            <div class="input-item"><label data-fr="Élec (kWh/kg)" data-ar="كهرباء">Élec (kWh/kg)</label><input type="number" min="0" step="0.5" id="kwhKg" value="3" oninput="calculateRentabilite()"></div>
+            <div class="input-item"><label data-fr="Autres (DA/kg)" data-ar="مصاريف أخرى">Autres (DA/kg)</label><input type="number" min="0" id="coutAutres" value="50" oninput="calculateRentabilite()"></div>
+          </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-value" id="biomasse">0</div>
+            <div class="kpi-label" data-fr="Biomasse Totale (kg)" data-ar="الكتلة الحيوية">Biomasse Totale (kg)</div>
+        </div>
+        <div class="kpi-card kpi-info" style="border:1px solid #bae6fd; background:#f0f9ff;">
+            <div class="kpi-value" id="ca">0</div>
+            <div class="kpi-label" data-fr="Chiffre d'Affaires" data-ar="رقم الأعمال">Chiffre d'Affaires</div>
+        </div>
+        <div class="kpi-card kpi-warning">
+            <div class="kpi-value" id="coutKg">0</div>
+            <div class="kpi-label" data-fr="Coût Revient / kg" data-ar="تكلفة الإنتاج/كغ">Coût Revient / kg</div>
+        </div>
+        <div class="kpi-card kpi-success">
+            <div class="kpi-value" id="benefKg">0</div>
+            <div class="kpi-label" data-fr="Marge / kg" data-ar="الربح/كغ">Marge / kg</div>
+        </div>
+        <div class="kpi-card kpi-success" style="border:1px solid #bbf7d0; background:#f0fdf4;">
+            <div class="kpi-value" id="benefice">0</div>
+            <div class="kpi-label" data-fr="Bénéfice Net" data-ar="الربح الصافي">Bénéfice Net</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-value" id="roi">0</div>
+            <div class="kpi-label" data-fr="ROI / Cycle (%)" data-ar="عائد الاستثمار">ROI / Cycle (%)</div>
+        </div>
+      </div>
+      
+      <div style="display:flex; gap:10px; margin-top:20px;">
+          <button class="btn btn-outline" onclick="openCharts()" style="flex:1;">📊 VOIR GRAPHES</button>
+          <button class="btn btn-success" onclick="calculateRentabilite()" style="flex:1;">🔄 ACTUALISER</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-fr="2. Atelier Formulation R&D" data-ar="2. ورشة التركيبة"><span>🧪</span> 2. Atelier Formulation R&D</h2>
+      
+      <div style="margin-bottom:15px; display:flex; gap:5px; justify-content:center;">
+        <button class="btn btn-primary btn-sm" onclick="loadRecipe('finish')">Finition 28%</button>
+        <button class="btn btn-primary btn-sm" onclick="loadRecipe('grow')">Grossis. 32%</button>
+        <button class="btn btn-primary btn-sm" onclick="loadRecipe('fry')">Alevins 42%</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+          <table id="formulationTable">
+            <thead>
+                <tr>
+                    <th style="width:40%" data-fr="Ingrédient" data-ar="المكون">Ingrédient</th>
+                    <th style="width:25%" data-fr="Prix" data-ar="السعر">Prix</th>
+                    <th style="width:25%" data-fr="%" data-ar="%">%</th>
+                    <th style="width:10%"></th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+               </tbody>
+          </table>
+          <button class="btn btn-outline btn-sm" style="margin-top:10px; width:100%; border-style:dashed;" onclick="addIngredientRow()">+ AJOUTER INGRÉDIENT</button>
+      </div>
+
+      <div class="alert-box" id="formulationBox">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <span style="color:#666;" data-fr="Protéines :" data-ar="البروتين :">Protéines :</span>
+            <strong id="prot" style="color:var(--primary);">0.0 %</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <span style="color:#666;" data-fr="Lipides :" data-ar="الدهون :">Lipides :</span>
+            <strong id="lip" style="color:var(--primary);">0.0 %</strong>
+        </div>
+        
+        <div style="border-top:1px solid #eee; margin:15px 0;"></div>
+        
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:700;" data-fr="TOTAL :" data-ar="المجموع :">TOTAL :</span>
+            <span id="totalP" style="font-size:1.5em; font-weight:800;">0.0 %</span>
+        </div>
+        <div id="totalAlert" style="font-size:0.85em; display:none; color:var(--danger); margin-top:5px;">⚠️ Total ≠ 100%</div>
+
+        <div style="background:#f0fdf4; border-radius:8px; padding:10px; margin-top:15px;">
+            <div style="font-size:0.9em; color:#065f46;" data-fr="Coût Aliment Final :" data-ar="التكلفة :">Coût Aliment Final :</div>
+            <div style="font-size:2em; color:var(--success); font-weight:900; line-height:1;">
+                <span id="coutFormule">0</span> <span style="font-size:0.5em;">DA/kg</span>
+            </div>
+            <div style="margin-top:5px; font-size:0.9em;">
+                <span data-fr="Gain vs Marché :" data-ar="ربح :">Gain vs Marché :</span> <strong id="economie" style="color:green;">--</strong>
+            </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center; margin:40px 0;">
+    <button class="btn btn-primary" onclick="saveScenario()">💾 SAUVEGARDER R&D</button>
+    <button class="btn btn-success" onclick="exportPDF()">📄 EXPORT PDF OFFICIEL</button>
+  </div>
+
+<script>
+  // --- BASE DE DONNÉES INGRÉDIENTS (R&D) ---
+  const db = [
+    {id:'fp65', name:'Farine Poisson 65%', p:200, prot:65, lip:10},
+    {id:'ts46', name:'Tourteau Soja 46%', p:105, prot:46, lip:2},
+    {id:'mais', name:'Maïs Grain', p:72, prot:8.5, lip:4},
+    {id:'son',  name:'Son de Blé', p:42, prot:15, lip:4},
+    {id:'huil', name:'Huile Soja', p:195, prot:0, lip:100},
+    {id:'cmv',  name:'Prémix Tilapia', p:700, prot:0, lip:0},
+    {id:'ddgs', name:'DDGS Maïs', p:85, prot:26, lip:8},
+    {id:'colz', name:'Tourteau Colza', p:65, prot:34, lip:2},
+    {id:'fsang', name:'Farine de Sang', p:180, prot:85, lip:1},
+    {id:'fplume', name:'Farine de Plumes', p:120, prot:80, lip:6},
+    {id:'mid',  name:'Remoulage', p:35, prot:14, lip:3},
+    {id:'autre', name:'Autre/Additif', p:500, prot:0, lip:0}
+  ];
+
+  // --- REFERENCES ---
+  const elems = {
+    volume: document.getElementById('volume'),
+    nbBassins: document.getElementById('nbBassins'),
+    densite: document.getElementById('densite'),
+    poidsVente: document.getElementById('poidsVente'),
+    survie: document.getElementById('survie'),
+    fcr: document.getElementById('fcr'),
+    prixAlevins: document.getElementById('prixAlevins'),
+    prixVenteKg: document.getElementById('prixVenteKg'),
+    kwhKg: document.getElementById('kwhKg'),
+    coutAutres: document.getElementById('coutAutres')
+  };
+
+  const displays = {
+    prot: document.getElementById('prot'), lip: document.getElementById('lip'), totalP: document.getElementById('totalP'),
+    coutFormule: document.getElementById('coutFormule'), economie: document.getElementById('economie'),
+    biomasse: document.getElementById('biomasse'), ca: document.getElementById('ca'), benefice: document.getElementById('benefice'), 
+    benefKg: document.getElementById('benefKg'), coutKg: document.getElementById('coutKg'), roi: document.getElementById('roi'),
+    totalAlert: document.getElementById('totalAlert'), formulationBox: document.getElementById('formulationBox')
+  };
+
+  let charts = { cost: null, nutrient: null };
+
+  // --- GESTION FORMULATION DYNAMIQUE ---
+  function getIngredientOptions(selectedId) {
+      return db.map(i => `<option value="${i.id}" ${i.id === selectedId ? 'selected' : ''}>${i.name}</option>`).join('');
+  }
+
+  function addIngredientRow(data = null) {
+      const tbody = document.getElementById('tableBody');
+      const tr = document.createElement('tr');
+      
+      // Default data
+      const selId = data ? data.id : 'mais';
+      const prix = data ? data.p : 72;
+      const incl = data ? data.i : 0;
+      // Valeurs cachées pour calcul
+      const prot = data ? data.prot : 8.5;
+      const lip = data ? data.lip : 4;
+
+      tr.innerHTML = `
+          <td>
+             <select class="ing-select" onchange="ingChange(this)">${getIngredientOptions(selId)}</select>
+             <input type="hidden" class="val-prot" value="${prot}">
+             <input type="hidden" class="val-lip" value="${lip}">
+          </td>
+          <td><input type="number" class="val-prix" value="${prix}" oninput="updateFormule()"></td>
+          <td><input type="number" step="0.1" class="val-incl" value="${incl}" oninput="updateFormule()"></td>
+          <td style="text-align:center;"><button class="trash-btn" onclick="removeRow(this)">🗑️</button></td>
+      `;
+      tbody.appendChild(tr);
+      updateFormule();
+  }
+
+  function removeRow(btn) {
+      btn.closest('tr').remove();
+      updateFormule();
+  }
+
+  function ingChange(select) {
+      const row = select.closest('tr');
+      const item = db.find(x => x.id === select.value);
+      if(item) {
+          row.querySelector('.val-prix').value = item.p;
+          row.querySelector('.val-prot').value = item.prot;
+          row.querySelector('.val-lip').value = item.lip;
+          updateFormule();
+      }
+  }
+
+  function loadRecipe(type) {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = ''; // Clear existing
+      
+      let recipe = [];
+      if(type === 'finish') { // 28%
+          recipe = [
+             {id:'ts46', i:47}, {id:'mais', i:11}, {id:'son', i:40}, {id:'cmv', i:2}
+          ];
+      } else if (type === 'grow') { // 32%
+          recipe = [
+             {id:'ts46', i:58}, {id:'son', i:40}, {id:'cmv', i:2}
+          ];
+      } else if (type === 'fry') { // 42%
+          recipe = [
+             {id:'fp65', i:18}, {id:'ts46', i:60}, {id:'son', i:20}, {id:'cmv', i:2}
+          ];
+      }
+
+      recipe.forEach(r => {
+          const info = db.find(x => x.id === r.id);
+          addIngredientRow({id: r.id, p: info.p, i: r.i, prot: info.prot, lip: info.lip});
+      });
+      updateFormule();
+  }
+
+  // --- LOGIQUE METIER ---
+  function setDefaults() {
+    const r = document.getElementById('regionSelect').value;
+    if (r === "sud") {
+      elems.densite.value = 25; elems.fcr.value = 1.40; elems.kwhKg.value = 3; elems.survie.value = 88;
+    } else {
+      elems.densite.value = 60; elems.fcr.value = 1.55; elems.kwhKg.value = 8; elems.survie.value = 85;
+    }
+    calculateRentabilite();
+  }
+
+  function updateFormule() {
+    let tp = 0, pr = 0, li = 0, cout = 0;
+    
+    // Scan dynamic rows
+    const rows = document.querySelectorAll('#tableBody tr');
+    rows.forEach(row => {
+        const incl = parseFloat(row.querySelector('.val-incl').value) || 0;
+        const price = parseFloat(row.querySelector('.val-prix').value) || 0;
+        const prot = parseFloat(row.querySelector('.val-prot').value) || 0;
+        const lip = parseFloat(row.querySelector('.val-lip').value) || 0;
+
+        tp += incl;
+        pr += (prot * incl) / 100;
+        li += (lip * incl) / 100;
+        cout += (price * incl) / 100;
+    });
+
+    displays.prot.textContent = pr.toFixed(1) + " %";
+    displays.lip.textContent = li.toFixed(1) + " %";
+    displays.totalP.textContent = tp.toFixed(1) + " %";
+    displays.coutFormule.textContent = cout.toFixed(0);
+    
+    const prixMarche = 66; 
+    const eco = prixMarche - cout;
+    displays.economie.textContent = (eco > 0 ? "+" : "") + eco.toFixed(0) + " DA";
+
+    if (Math.abs(tp - 100) > 0.1) {
+        displays.totalP.classList.remove('total-ok');
+        displays.totalP.classList.add('total-err');
+        displays.formulationBox.style.border = "1px solid var(--danger)";
+        displays.totalAlert.style.display = "block";
+    } else {
+        displays.totalP.classList.remove('total-err');
+        displays.totalP.classList.add('total-ok');
+        displays.formulationBox.style.border = "1px solid var(--border)";
+        displays.totalAlert.style.display = "none";
+    }
+
+    calculateRentabilite();
+  }
+
+  function calculateRentabilite() {
+    Object.values(elems).forEach(el => {
+        if(el.type === 'number' && el.value < 0) el.value = 0;
+    });
+
+    const v = +elems.volume.value || 1000;
+    const nb = +elems.nbBassins.value || 2;
+    const d = +elems.densite.value || 25;
+    const pv = +elems.poidsVente.value / 1000 || 0.5;
+    const s = +elems.survie.value / 100 || 0.88;
+    const f = +elems.fcr.value || 1.4;
+    const coutAl = parseFloat(displays.coutFormule.textContent) || 66;
+
+    const bio = v * d * nb;
+    const alevins = s > 0 ? (bio / pv) / s : 0;
+    const aliment = bio * f;
+
+    const cAlev = alevins * (+elems.prixAlevins.value || 3.5);
+    const cAlim = aliment * coutAl;
+    const cElec = bio * (+elems.kwhKg.value || 3) * 5; 
+    const cAutres = bio * (+elems.coutAutres.value || 50);
+
+    const totalC = cAlev + cAlim + cElec + cAutres;
+    const caVal = bio * (+elems.prixVenteKg.value || 500);
+    const benef = caVal - totalC;
+
+    displays.biomasse.textContent = Math.round(bio).toLocaleString();
+    displays.ca.textContent = Math.round(caVal).toLocaleString();
+    displays.benefice.textContent = Math.round(benef).toLocaleString();
+    
+    displays.coutKg.textContent = bio > 0 ? Math.round(totalC / bio) : 0;
+    displays.benefKg.textContent = bio > 0 ? Math.round(benef / bio) : 0;
+    displays.roi.textContent = totalC > 0 ? ((benef / totalC) * 100).toFixed(1) : 0;
+    
+    displays.benefice.style.color = benef >= 0 ? "var(--success)" : "var(--danger)";
+    displays.benefKg.style.color = benef >= 0 ? "var(--success)" : "var(--danger)";
+    
+    if(document.getElementById('graphModal').style.display === 'flex') {
+        updateChartsData(cAlim, cAlev, cElec, cAutres);
+    }
+  }
+
+  // --- GRAPHIQUES & PDF ---
+  function openCharts() {
+    document.getElementById('graphModal').style.display = 'flex';
+    calculateRentabilite(); 
+  }
+
+  function closeCharts() {
+    document.getElementById('graphModal').style.display = 'none';
+  }
+
+  function updateChartsData(cAlim, cAlev, cElec, cAutres) {
+    const isAr = document.body.classList.contains('ar');
+    const labelsCost = isAr ? ['الأعلاف', 'الزريعة', 'كهرباء', 'أخرى'] : ['Aliment', 'Alevins', 'Électricité', 'Autres'];
+    const labelsNut = isAr ? ['بروتين', 'دهون', 'كربوهيدرات/رماد'] : ['Protéines', 'Lipides', 'Carb/Cendres'];
+
+    const ctx1 = document.getElementById('costChart').getContext('2d');
+    if(charts.cost) charts.cost.destroy();
+    
+    charts.cost = new Chart(ctx1, {
+        type: 'pie',
+        data: {
+            labels: labelsCost,
+            datasets: [{
+                data: [cAlim, cAlev, cElec, cAutres],
+                backgroundColor: ['#059669', '#3b82f6', '#fbbf24', '#9ca3af']
+            }]
+        }
+    });
+
+    const prot = parseFloat(displays.prot.textContent);
+    const lip = parseFloat(displays.lip.textContent);
+    const other = 100 - (prot + lip);
+    
+    const ctx2 = document.getElementById('nutrientChart').getContext('2d');
+    if(charts.nutrient) charts.nutrient.destroy();
+
+    charts.nutrient = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+            labels: labelsNut,
+            datasets: [{
+                data: [prot, lip, other],
+                backgroundColor: ['#2563eb', '#f59e0b', '#e5e7eb']
+            }]
+        }
+    });
+  }
+
+  function toggleLang() {
+    const isAr = document.body.classList.toggle('ar');
+    document.querySelectorAll('[data-fr],[data-ar]').forEach(el => {
+      el.textContent = isAr ? el.dataset.ar : el.dataset.fr;
+    });
+    closeCharts();
+  }
+
+  function saveScenario() {
+    // 1. Save inputs standard
+    const data = Object.fromEntries(Object.keys(elems).map(k => [k, elems[k].value]));
+    // 2. Save formulation rows
+    const rows = [];
+    document.querySelectorAll('#tableBody tr').forEach(row => {
+        const sel = row.querySelector('.ing-select').value;
+        const p = row.querySelector('.val-prix').value;
+        const i = row.querySelector('.val-incl').value;
+        rows.push({id: sel, p: p, i: i});
+    });
+    data.formulation = rows;
+
+    localStorage.setItem('tilapiaProDZ_RD_V3', JSON.stringify(data));
+    alert("✅ Configuration Complète Sauvegardée !");
+  }
+
+  function loadScenario() {
+    const saved = localStorage.getItem('tilapiaProDZ_RD_V3');
+    if (saved) {
+      const d = JSON.parse(saved);
+      Object.keys(elems).forEach(k => { if(d[k]) elems[k].value = d[k]; });
+      
+      // Load formulation
+      if(d.formulation && d.formulation.length > 0) {
+          document.getElementById('tableBody').innerHTML = '';
+          d.formulation.forEach(r => {
+             const info = db.find(x => x.id === r.id);
+             if(info) addIngredientRow({id: r.id, p: r.p, i: r.i, prot: info.prot, lip: info.lip});
+          });
+      }
+      updateFormule();
+    } else {
+        loadRecipe('finish'); // Default load
+    }
+  }
+
+  async function exportPDF() {
+    const { jsPDF } = window.jspdf;
+    
+    const btns = document.querySelectorAll('.btn');
+    const btnsTrash = document.querySelectorAll('.trash-btn');
+    const logo = document.querySelector('.logo');
+    
+    btns.forEach(b => b.style.display = 'none');
+    btnsTrash.forEach(b => b.style.display = 'none'); // Hide trash icons
+    document.querySelector('.btn-lang').style.display = 'none';
+    if(logo) logo.style.display = 'none';
+
+    closeCharts();
+    window.scrollTo(0,0);
+
+    try {
+        const canvas = await html2canvas(document.body, {scale: 2, useCORS: true, backgroundColor: '#f3f4f6'});
+
+        btns.forEach(b => b.style.display = 'inline-flex');
+        btnsTrash.forEach(b => b.style.display = 'inline-block');
+        document.querySelector('.btn-lang').style.display = 'block';
+        if(logo) logo.style.display = 'block';
+
+        const doc = new jsPDF('p', 'mm', 'a4');
+        const imgData = canvas.toDataURL('image/png');
+        const imgWidth = 210; 
+        const pageHeight = 295;  
+        const imgHeight = canvas.height * imgWidth / canvas.width;
+        let heightLeft = imgHeight;
+        let position = 0;
+
+        doc.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+        while (heightLeft >= 0) {
+          position = heightLeft - imgHeight;
+          doc.addPage();
+          doc.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+          heightLeft -= pageHeight;
+        }
+        
+        const date = new Date().toLocaleDateString('fr-FR').replace(/\//g, '-');
+        doc.save(`Rapport_R&D_Inoiatech_${date}.pdf`);
+
+    } catch (e) {
+        alert("Erreur export PDF");
+        btns.forEach(b => b.style.display = 'inline-flex');
+        btnsTrash.forEach(b => b.style.display = 'inline-block');
+        document.querySelector('.btn-lang').style.display = 'block';
+        if(logo) logo.style.display = 'block';
+    }
+  }
+
+  loadScenario();
+  
+  window.onclick = function(event) {
+    if (event.target == document.getElementById('graphModal')) {
+        closeCharts();
+    }
+  }
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(reg => console.log('Service Worker enregistré', reg))
+        .catch(err => console.log('Erreur Service Worker', err));
+    });
+  }
+</script>
+</body>
+</html>
